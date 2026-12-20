@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Estúdio Musical</title>
+  <title>Estúdio Musical · Ritmos automáticos</title>
   <style>
     :root {
       color-scheme: dark;
@@ -83,7 +83,7 @@
 
     .controls {
       display: grid;
-      grid-template-columns: 1.1fr 1fr 1fr 1.1fr;
+      grid-template-columns: 1.1fr 1fr 1fr 1.3fr;
       gap: 12px;
       padding: 15px;
       margin-bottom: 14px;
@@ -144,6 +144,11 @@
       background: linear-gradient(135deg, var(--cyan), var(--green));
     }
 
+    .btn.save {
+      background: #2d3b5e;
+      border-color: rgba(168,137,255,.4);
+    }
+
     .section { padding: 16px; margin-bottom: 14px; }
     .section-head {
       display: flex;
@@ -151,6 +156,7 @@
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 13px;
+      flex-wrap: wrap;
     }
 
     .section-title { margin: 0; }
@@ -185,98 +191,42 @@
       box-shadow: 0 0 22px rgba(97,233,255,.3), inset 0 0 16px rgba(97,233,255,.11);
     }
 
-    .grooves {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 9px;
+    .groove-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    .groove {
-      padding: 11px;
-      text-align: left;
+    .groove-picker {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .groove-picker button {
+      padding: 10px 18px;
+      border-radius: 40px;
+      background: rgba(255,255,255,.045);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      background: rgba(255,255,255,.035);
       color: var(--text);
+      font-weight: 700;
       cursor: pointer;
+      transition: background .15s, border-color .15s;
     }
 
-    .groove strong { display: block; font-size: 12px; }
-    .groove small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
-    .groove.selected { border-color: var(--purple); background: rgba(168,137,255,.12); }
+    .groove-picker button.selected {
+      background: rgba(168,137,255,.18);
+      border-color: var(--purple);
+      box-shadow: 0 0 14px rgba(168,137,255,.25);
+    }
+
+    .groove-picker button:hover {
+      background: rgba(255,255,255,.1);
+    }
 
     .beat-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
     .beat-dot { width: 9px; height: 9px; border-radius: 50%; background: #35405b; }
     .beat-dot.active { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
-
-    .keyboard-wrap { overflow-x: auto; padding-bottom: 5px; }
-    .keyboard {
-      position: relative;
-      display: flex;
-      height: clamp(170px, 27vw, 225px);
-      min-width: 700px;
-      user-select: none;
-      touch-action: none;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #090d18;
-      border: 1px solid rgba(255,255,255,.16);
-    }
-
-    .white-key {
-      position: relative;
-      flex: 1;
-      min-width: 34px;
-      height: 100%;
-      border: 1px solid #c4c9d2;
-      border-top: 0;
-      border-bottom: 6px solid #a8afbb;
-      border-radius: 0 0 7px 7px;
-      background: linear-gradient(180deg, #fff, #e6e9ef);
-      color: #4e5668;
-      cursor: pointer;
-      touch-action: none;
-    }
-
-    .white-key.active {
-      background: linear-gradient(180deg, #a7f4ff, #b8c7ff);
-      border-bottom-color: #8194df;
-    }
-
-    .black-key {
-      position: absolute;
-      top: 0;
-      z-index: 2;
-      width: 7.2%;
-      height: 61%;
-      border: 1px solid #000;
-      border-bottom: 6px solid #05070b;
-      border-radius: 0 0 6px 6px;
-      background: linear-gradient(100deg, #333a4c, #080a11 45%, #202638);
-      color: #d4dcf2;
-      cursor: pointer;
-      touch-action: none;
-      transform: translateX(-50%);
-      box-shadow: 0 5px 8px rgba(0,0,0,.55);
-    }
-
-    .black-key.active {
-      background: linear-gradient(100deg, #6c65ae, #25204b 55%, #574d9a);
-      border-bottom-color: #17122f;
-    }
-
-    .key-label {
-      position: absolute;
-      bottom: 10px;
-      left: 0;
-      right: 0;
-      font-size: 10px;
-      font-weight: 800;
-      text-align: center;
-      pointer-events: none;
-    }
-
-    .black-key .key-label { bottom: 7px; font-size: 9px; }
 
     .effects {
       display: grid;
@@ -306,7 +256,6 @@
     @media (max-width: 760px) {
       .controls { grid-template-columns: 1fr 1fr; }
       .pads { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .grooves { grid-template-columns: repeat(2, 1fr); }
       .effects { grid-template-columns: 1fr; }
       header { align-items: flex-start; }
     }
@@ -316,6 +265,7 @@
       .controls, .section { padding: 12px; }
       .status { display: none; }
       .pad { min-height: 72px; }
+      .groove-picker button { padding: 8px 14px; font-size: 13px; }
     }
   </style>
 </head>
@@ -326,7 +276,7 @@
         <div class="logo">♫</div>
         <div>
           <h1>Estúdio Musical</h1>
-          <div class="subtitle">Teclado, bateria, percussão e efeitos</div>
+          <div class="subtitle">Bateria, percussão e ritmos automáticos</div>
         </div>
       </div>
       <div class="status" id="status">● Áudio pronto para iniciar</div>
@@ -334,15 +284,11 @@
 
     <section class="panel controls">
       <div class="control">
-        <label for="instrument">Som do teclado</label>
-        <select id="instrument">
-          <option value="piano">Piano elétrico</option>
-          <option value="soft">Piano suave</option>
-          <option value="organ">Órgão</option>
-          <option value="synth">Synth brilhante</option>
-          <option value="strings">Cordas</option>
-          <option value="bell">Sino digital</option>
-        </select>
+        <label for="volume">Volume geral</label>
+        <div class="range-box">
+          <input id="volume" type="range" min="0" max="100" value="72">
+          <span class="value" id="volumeValue">72%</span>
+        </div>
       </div>
 
       <div class="control">
@@ -350,14 +296,6 @@
         <div class="range-box">
           <input id="tempo" type="range" min="60" max="180" value="110">
           <span class="value" id="tempoValue">110</span>
-        </div>
-      </div>
-
-      <div class="control">
-        <label for="volume">Volume geral</label>
-        <div class="range-box">
-          <input id="volume" type="range" min="0" max="100" value="72">
-          <span class="value" id="volumeValue">72%</span>
         </div>
       </div>
 
@@ -372,6 +310,11 @@
           <span class="beat-dot"></span><span class="beat-dot"></span>
           <span class="hint" id="beatLabel">Compasso parado</span>
         </div>
+      </div>
+
+      <div class="control">
+        <label>Salvar música</label>
+        <button class="btn save" id="saveBtn" style="width:100%;">💾 Salvar ritmo atual</button>
       </div>
     </section>
 
@@ -406,32 +349,20 @@
     <section class="panel section">
       <div class="section-head">
         <h2 class="section-title">Pads de bateria e percussão</h2>
-        <span class="hint">Toque nos pads ou use as teclas indicadas</span>
+        <span class="hint">Toque nos pads ou use as teclas 1 a 9, 0, - e =</span>
       </div>
       <div class="pads" id="pads"></div>
     </section>
 
     <section class="panel section">
       <div class="section-head">
-        <h2 class="section-title">Mais ritmos automáticos</h2>
-        <span class="hint">Escolha um estilo e aperte “Tocar”</span>
+        <h2 class="section-title">Escolha o ritmo automático</h2>
+        <span class="hint">Clique em um estilo e depois em “Tocar”</span>
       </div>
-      <div class="grooves" id="grooves"></div>
-    </section>
 
-    <section class="panel section">
-      <div class="section-head">
-        <h2 class="section-title">Teclado eletrônico</h2>
-        <span class="hint">Dó a Dó — 2 oitavas</span>
+      <div class="groove-selector">
+        <div class="groove-picker" id="groovePicker"></div>
       </div>
-      <div class="keyboard-wrap">
-        <div class="keyboard" id="keyboard"></div>
-      </div>
-      <p class="hint">
-        Toque nas teclas com o mouse ou o dedo. No computador, use
-        <strong>A W S E D F T G Y H U J K O L P ; '</strong>.
-        Os pads também podem ser tocados com as teclas <strong>1 a 9, 0, - e =</strong>.
-      </p>
     </section>
   </main>
 
@@ -448,7 +379,6 @@
         { id: "tomhigh", name: "Tom agudo", icon: "🪘", key: "8" },
         { id: "conga", name: "Conga", icon: "🪇", key: "9" },
         { id: "tambourine", name: "Pandeiro", icon: "🎶", key: "0" },
-        { id: "cowbell", name: "Cowbell", icon: "🔔", key: "-" },
         { id: "shaker", name: "Ganzá / shaker", icon: "🪇", key: "=" }
       ];
 
@@ -471,7 +401,7 @@
         },
         {
           id: "funk", name: "Funk", desc: "Bumbo sincopado e caixa",
-          pattern: { kick: [0, 3, 7, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], cowbell: [6, 14] }
+          pattern: { kick: [0, 3, 7, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] }
         },
         {
           id: "reggae", name: "Reggae", desc: "Contratempo leve",
@@ -487,9 +417,8 @@
         }
       ];
 
-      const keyboard = document.getElementById("keyboard");
       const padsEl = document.getElementById("pads");
-      const groovesEl = document.getElementById("grooves");
+      const groovePicker = document.getElementById("groovePicker");
       const statusEl = document.getElementById("status");
       const beatLabel = document.getElementById("beatLabel");
       const beatDots = [...document.querySelectorAll(".beat-dot")];
@@ -510,17 +439,6 @@
       let timer = null;
       let step = 0;
       let activeGroove = grooveData[0];
-
-      const activeNotes = new Map();
-      const computerKeys = [
-        "a", "w", "s", "e", "d", "f", "t", "g", "y", "h",
-        "u", "j", "k", "o", "l", "p", ";", "'", "[", "]",
-        "z", "x", "c", "v", "b"
-      ];
-      const noteKeyMap = new Map();
-      const noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-      const startMidi = 60;
-      const totalNotes = 25;
 
       function createImpulse(seconds = 2.4, decay = 2.4) {
         const length = Math.floor(audio.sampleRate * seconds);
@@ -676,61 +594,6 @@
         return { osc, gain };
       }
 
-      function playNote(freq, noteId, velocity = 0.8) {
-        if (!ensureAudio()) return;
-
-        const now = audio.currentTime;
-        const instrument = document.getElementById("instrument").value;
-        const voices = [];
-        let duration = 1.7;
-
-        if (instrument === "organ") {
-          duration = 2.5;
-          voices.push(tone(freq, now, duration, "sine", 0.13 * velocity));
-          voices.push(tone(freq * 2, now, duration, "sine", 0.045 * velocity));
-          voices.push(tone(freq * 3, now, duration, "sine", 0.022 * velocity));
-        } else if (instrument === "synth") {
-          duration = 1.4;
-          voices.push(tone(freq, now, duration, "sawtooth", 0.08 * velocity));
-          voices.push(tone(freq * 1.004, now, duration, "triangle", 0.055 * velocity, -5));
-        } else if (instrument === "strings") {
-          duration = 2;
-          voices.push(tone(freq, now, duration, "sawtooth", 0.055 * velocity, -7));
-          voices.push(tone(freq * 1.005, now, duration, "sawtooth", 0.05 * velocity, 7));
-          voices.push(tone(freq * 2, now, duration * 0.7, "sine", 0.025 * velocity));
-        } else if (instrument === "bell") {
-          duration = 2;
-          voices.push(tone(freq, now, duration, "sine", 0.16 * velocity));
-          voices.push(tone(freq * 2.7, now, duration * 0.6, "sine", 0.045 * velocity));
-          voices.push(tone(freq * 4.1, now, duration * 0.35, "sine", 0.018 * velocity));
-        } else {
-          const soft = instrument === "soft";
-          duration = soft ? 2.1 : 1.8;
-          voices.push(tone(freq, now, duration, "triangle", (soft ? 0.12 : 0.16) * velocity));
-          voices.push(tone(freq * 2, now, duration * 0.7, "sine", 0.05 * velocity, -4));
-          voices.push(tone(freq * 3, now, duration * 0.4, "sine", 0.018 * velocity, 3));
-        }
-
-        activeNotes.set(noteId, { voices });
-      }
-
-      function stopNote(noteId) {
-        const note = activeNotes.get(noteId);
-        if (!note || !audio) return;
-
-        const now = audio.currentTime;
-        note.voices.forEach(({ gain, osc }) => {
-          try {
-            const current = Math.max(gain.gain.value, 0.0001);
-            gain.gain.cancelScheduledValues(now);
-            gain.gain.setValueAtTime(current, now);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-            osc.stop(now + 0.2);
-          } catch (error) {}
-        });
-        activeNotes.delete(noteId);
-      }
-
       function noiseBuffer(seconds) {
         const length = Math.floor(audio.sampleRate * seconds);
         const buffer = audio.createBuffer(1, length, audio.sampleRate);
@@ -814,9 +677,6 @@
         } else if (id === "tambourine") {
           noiseHit(0.24, 0.2, "highpass", 4700, now);
           noiseHit(0.14, 0.11, "highpass", 8200, now + 0.025);
-        } else if (id === "cowbell") {
-          tone(560, now, 0.22, "square", 0.08);
-          tone(845, now, 0.19, "square", 0.055);
         } else if (id === "shaker") {
           noiseHit(0.12, 0.18, "highpass", 7800, now);
           noiseHit(0.08, 0.1, "highpass", 9500, now + 0.04);
@@ -850,92 +710,20 @@
         });
       }
 
-      function midiFrequency(midi) {
-        return 440 * Math.pow(2, (midi - 69) / 12);
-      }
-
-      function noteLabel(midi) {
-        return noteNames[midi % 12] + (Math.floor(midi / 12) - 1);
-      }
-
-      function buildKeyboard() {
-        const whites = [];
-        let whiteIndex = 0;
-
-        for (let i = 0; i < totalNotes; i++) {
-          const midi = startMidi + i;
-          const noteName = noteNames[midi % 12];
-          if (noteName.includes("#")) continue;
-
-          const key = document.createElement("button");
-          key.type = "button";
-          key.className = "white-key";
-          key.dataset.midi = midi;
-          const mapped = computerKeys[i];
-          key.innerHTML = '<span class="key-label">' + mapped.toUpperCase() + '</span>';
-          attachNoteEvents(key, midi);
-          keyboard.appendChild(key);
-          whites.push({ midi, index: whiteIndex });
-          whiteIndex++;
-        }
-
-        const whiteCount = whites.length;
-
-        whites.forEach(({ midi, index }) => {
-          const nextIsBlack = noteNames[(midi + 1) % 12].includes("#");
-          if (!nextIsBlack || midi >= startMidi + totalNotes - 1) return;
-
-          const black = document.createElement("button");
-          black.type = "button";
-          black.className = "black-key";
-          black.dataset.midi = midi + 1;
-          black.style.left = ((index + 1) / whiteCount * 100) + "%";
-          black.innerHTML = '<span class="key-label">' + computerKeys[midi + 1 - startMidi].toUpperCase() + '</span>';
-          attachNoteEvents(black, midi + 1);
-          keyboard.appendChild(black);
-        });
-      }
-
-      function attachNoteEvents(element, midi) {
-        const noteId = "midi-" + midi;
-
-        const down = event => {
-          event.preventDefault();
-          if (activeNotes.has(noteId)) return;
-          element.classList.add("active");
-          playNote(midiFrequency(midi), noteId);
-        };
-
-        const up = event => {
-          if (event) event.preventDefault();
-          element.classList.remove("active");
-          stopNote(noteId);
-        };
-
-        element.addEventListener("pointerdown", down);
-        element.addEventListener("pointerup", up);
-        element.addEventListener("pointercancel", up);
-        element.addEventListener("pointerleave", event => {
-          if (event.buttons) up(event);
-        });
-
-        noteKeyMap.set(computerKeys[midi - startMidi], { element, midi, noteId });
-      }
-
-      function buildGrooves() {
+      function buildGroovePicker() {
         grooveData.forEach(groove => {
           const button = document.createElement("button");
           button.type = "button";
-          button.className = "groove" + (groove.id === activeGroove.id ? " selected" : "");
-          button.innerHTML = "<strong>" + groove.name + "</strong><small>" + groove.desc + "</small>";
+          button.textContent = groove.name;
+          if (groove.id === activeGroove.id) button.classList.add("selected");
 
           button.addEventListener("click", () => {
             activeGroove = groove;
-            document.querySelectorAll(".groove").forEach(el => el.classList.remove("selected"));
+            document.querySelectorAll(".groove-picker button").forEach(el => el.classList.remove("selected"));
             button.classList.add("selected");
           });
 
-          groovesEl.appendChild(button);
+          groovePicker.appendChild(button);
         });
       }
 
@@ -974,8 +762,41 @@
         beatDots.forEach(dot => dot.classList.remove("active"));
       }
 
+      function saveCurrentGroove() {
+        const groove = activeGroove;
+        const bpm = Number(document.getElementById("tempo").value);
+        const volume = Number(document.getElementById("volume").value);
+        const reverb = Number(document.getElementById("reverb").value);
+        const delay = Number(document.getElementById("delay").value);
+        const filter = document.getElementById("filter").value;
+
+        const data = {
+          nome: groove.name,
+          descricao: groove.desc,
+          bpm: bpm,
+          volume: volume + "%",
+          reverb: reverb + "%",
+          delay: delay + "%",
+          filtro: filter,
+          padroes: groove.pattern
+        };
+
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "ritmo-" + groove.id + "-" + bpm + "bpm.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        statusEl.textContent = "● Ritmo salvo: " + groove.name + " (" + bpm + " BPM)";
+      }
+
       document.getElementById("playBtn").addEventListener("click", start);
       document.getElementById("stopBtn").addEventListener("click", stop);
+      document.getElementById("saveBtn").addEventListener("click", saveCurrentGroove);
 
       document.getElementById("tempo").addEventListener("input", event => {
         document.getElementById("tempoValue").textContent = event.target.value;
@@ -994,29 +815,14 @@
 
         const pad = padData.find(item => item.key === key);
         if (pad) {
+          event.preventDefault();
           playDrum(pad.id);
           flashPad(pad.id);
-          return;
-        }
-
-        const note = noteKeyMap.get(key);
-        if (note && !activeNotes.has(note.noteId)) {
-          note.element.classList.add("active");
-          playNote(midiFrequency(note.midi), note.noteId);
-        }
-      });
-
-      document.addEventListener("keyup", event => {
-        const note = noteKeyMap.get(event.key.toLowerCase());
-        if (note) {
-          note.element.classList.remove("active");
-          stopNote(note.noteId);
         }
       });
 
       buildPads();
-      buildKeyboard();
-      buildGrooves();
+      buildGroovePicker();
       setVolume();
     })();
   </script>
