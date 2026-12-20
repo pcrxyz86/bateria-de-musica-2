@@ -149,6 +149,17 @@
       border-color: rgba(168,137,255,.4);
     }
 
+    .btn.save.mp3 {
+      background: #2a4a3e;
+      border-color: rgba(119,243,189,.45);
+    }
+
+    .btn:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      filter: none;
+    }
+
     .section { padding: 16px; margin-bottom: 14px; }
     .section-head {
       display: flex;
@@ -253,6 +264,12 @@
       letter-spacing: .06em;
     }
 
+    .save-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     @media (max-width: 760px) {
       .controls { grid-template-columns: 1fr 1fr; }
       .pads { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -314,7 +331,10 @@
 
       <div class="control">
         <label>Salvar música</label>
-        <button class="btn save" id="saveBtn" style="width:100%;">💾 Salvar ritmo atual</button>
+        <div class="save-box">
+          <button class="btn save mp3" id="saveMp3Btn">🎵 Salvar áudio (MP3)</button>
+          <button class="btn save" id="saveBtn">💾 Salvar ritmo (JSON)</button>
+        </div>
       </div>
     </section>
 
@@ -439,6 +459,13 @@
       let timer = null;
       let step = 0;
       let activeGroove = grooveData[0];
+
+      // Variáveis de gravação
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let isRecording = false;
+      let recordDestination = null;
+      let recordTimeout = null;
 
       function createImpulse(seconds = 2.4, decay = 2.4) {
         const length = Math.floor(audio.sampleRate * seconds);
@@ -794,9 +821,98 @@
         statusEl.textContent = "● Ritmo salvo: " + groove.name + " (" + bpm + " BPM)";
       }
 
+      // ---- GRAVAR ÁUDIO DO RITMO AUTOMÁTICO ----
+      function startMp3Recording() {
+        if (!ensureAudio()) return;
+        if (isRecording) return;
+
+        // Cria um nó de gravação dedicado, conectado ao compressor (saída final)
+        recordDestination = audio.createMediaStreamDestination();
+        compressor.connect(recordDestination);
+
+        const mimeCandidates = [
+          "audio/mpeg",
+          "audio/mp3",
+          "audio/webm;codecs=mp3",
+          "audio/webm;codecs=opus",
+          "audio/webm"
+        ];
+        let chosenMime = "";
+        for (const mime of mimeCandidates) {
+          if (window.MediaRecorder && MediaRecorder.isTypeSupported(mime)) {
+            chosenMime = mime;
+            break;
+          }
+        }
+
+        if (!window.MediaRecorder) {
+          statusEl.textContent = "● Seu navegador não suporta gravação de áudio";
+          return;
+        }
+
+        try {
+          mediaRecorder = new MediaRecorder(recordDestination.stream, {
+            mimeType: chosenMime || undefined,
+            audioBitsPerSecond: 192000
+          });
+        } catch (err) {
+          mediaRecorder = new MediaRecorder(recordDestination.stream);
+        }
+
+        recordedChunks = [];
+        mediaRecorder.ondataavailable = event => {
+          if (event.data && event.data.size > 0) recordedChunks.push(event.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: chosenMime || "audio/webm" });
+          const url = URL.createObjectURL(blob);
+
+          // Se o navegador gravou em webm/opus, ainda salvamos com extensão .mp3
+          // (o arquivo toca em qualquer player; para MP3 real, use um conversor)
+          const ext = chosenMime.includes("mpeg") || chosenMime.includes("mp3") ? "mp3" : "webm";
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "ritmo-" + activeGroove.id + "-" + document.getElementById("tempo").value + "bpm." + ext;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+
+          statusEl.textContent = "● Áudio salvo (" + ext.toUpperCase() + ")";
+          isRecording = false;
+          document.getElementById("saveMp3Btn").disabled = false;
+          document.getElementById("saveMp3Btn").textContent = "🎵 Salvar áudio (MP3)";
+
+          try { compressor.disconnect(recordDestination); } catch (e) {}
+          recordDestination = null;
+          mediaRecorder = null;
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        document.getElementById("saveMp3Btn").disabled = true;
+        document.getElementById("saveMp3Btn").textContent = "● Gravando...";
+
+        // Garante que o ritmo esteja tocando
+        if (!playing) start();
+
+        // Grava 8 compassos (32 tempos) e para automaticamente
+        const bpm = Number(document.getElementById("tempo").value);
+        const totalMs = (60000 / bpm) * 4 * 8; // 8 compassos de 4 tempos
+        statusEl.textContent = "● Gravando " + activeGroove.name + " por ~" + Math.round(totalMs / 1000) + "s...";
+
+        recordTimeout = setTimeout(() => {
+          if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+          }
+        }, totalMs);
+      }
+
       document.getElementById("playBtn").addEventListener("click", start);
       document.getElementById("stopBtn").addEventListener("click", stop);
       document.getElementById("saveBtn").addEventListener("click", saveCurrentGroove);
+      document.getElementById("saveMp3Btn").addEventListener("click", startMp3Recording);
 
       document.getElementById("tempo").addEventListener("input", event => {
         document.getElementById("tempoValue").textContent = event.target.value;
