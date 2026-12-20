@@ -212,6 +212,17 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,.15) transparent;
+    }
+
+    .groove-picker::-webkit-scrollbar { width: 6px; }
+    .groove-picker::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,.15);
+      border-radius: 99px;
     }
 
     .groove-picker button {
@@ -223,6 +234,7 @@
       font-weight: 700;
       cursor: pointer;
       transition: background .15s, border-color .15s;
+      white-space: nowrap;
     }
 
     .groove-picker button.selected {
@@ -333,7 +345,6 @@
         <label>Salvar música</label>
         <div class="save-box">
           <button class="btn save mp3" id="saveMp3Btn">🎵 Salvar áudio (MP3)</button>
-          <button class="btn save" id="saveBtn">💾 Salvar ritmo (JSON)</button>
         </div>
       </div>
     </section>
@@ -434,6 +445,54 @@
         {
           id: "hiphop", name: "Hip-hop", desc: "Batida lenta e pesada",
           pattern: { kick: [0, 7, 10], snare: [4, 12], hat: [0, 4, 8, 10, 12, 14], openhat: [14] }
+        },
+        {
+          id: "bossanova", name: "Bossa Nova", desc: "Chill e sincopado",
+          pattern: { kick: [0, 6], conga: [2, 5, 10, 13], shaker: [0, 2, 4, 6, 8, 10, 12, 14], hat: [0, 4, 8, 12] }
+        },
+        {
+          id: "axe", name: "Axé", desc: "Batida festiva baiana",
+          pattern: { kick: [0, 4, 8, 12], conga: [2, 6, 10, 14], tambourine: [0, 2, 4, 6, 8, 10, 12, 14], shaker: [1, 3, 5, 7, 9, 11, 13, 15] }
+        },
+        {
+          id: "forro", name: "Forró", desc: "Trio nordestino",
+          pattern: { kick: [0, 6, 10], snare: [4, 12], conga: [2, 5, 8, 13], shaker: [0, 4, 8, 12] }
+        },
+        {
+          id: "sertanejo", name: "Sertanejo", desc: "Batida caipira moderna",
+          pattern: { kick: [0, 8], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], tambourine: [2, 6, 10, 14] }
+        },
+        {
+          id: "trap", name: "Trap", desc: "Hi-hats rápidos e 808",
+          pattern: { kick: [0, 6, 10], snare: [4, 12], hat: [0, 1, 2, 4, 6, 7, 8, 10, 12, 14, 15], openhat: [14] }
+        },
+        {
+          id: "house", name: "House", desc: "Quatro por quatro clássico",
+          pattern: { kick: [0, 4, 8, 12], clap: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], openhat: [2, 6, 10, 14] }
+        },
+        {
+          id: "techno", name: "Techno", desc: "Minimalista e hipnótico",
+          pattern: { kick: [0, 4, 8, 12], hat: [2, 6, 10, 14], openhat: [6, 14], clap: [8] }
+        },
+        {
+          id: "dubstep", name: "Dubstep", desc: "Sincopado e pesado",
+          pattern: { kick: [0, 10], snare: [4, 12], hat: [2, 6, 8, 14], openhat: [14] }
+        },
+        {
+          id: "jazz", name: "Jazz Swing", desc: "Swing suave nos pratos",
+          pattern: { kick: [0, 8], snare: [4, 12], ride: [0, 2, 4, 6, 8, 10, 12, 14], hat: [2, 6, 10, 14] }
+        },
+        {
+          id: "blues", name: "Blues Shuffle", desc: "Balada com gingado",
+          pattern: { kick: [0, 8], snare: [4, 12], hat: [0, 3, 4, 7, 8, 11, 12, 15] }
+        },
+        {
+          id: "metal", name: "Metal", desc: "Bumbo duplo e pratos",
+          pattern: { kick: [0, 2, 4, 6, 8, 10, 12, 14], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], crash: [0] }
+        },
+        {
+          id: "afrobeat", name: "Afrobeat", desc: "Percussão africana",
+          pattern: { kick: [0, 6, 10], conga: [2, 4, 7, 11, 14], shaker: [0, 2, 4, 6, 8, 10, 12, 14], tambourine: [3, 9, 13] }
         }
       ];
 
@@ -789,44 +848,11 @@
         beatDots.forEach(dot => dot.classList.remove("active"));
       }
 
-      function saveCurrentGroove() {
-        const groove = activeGroove;
-        const bpm = Number(document.getElementById("tempo").value);
-        const volume = Number(document.getElementById("volume").value);
-        const reverb = Number(document.getElementById("reverb").value);
-        const delay = Number(document.getElementById("delay").value);
-        const filter = document.getElementById("filter").value;
-
-        const data = {
-          nome: groove.name,
-          descricao: groove.desc,
-          bpm: bpm,
-          volume: volume + "%",
-          reverb: reverb + "%",
-          delay: delay + "%",
-          filtro: filter,
-          padroes: groove.pattern
-        };
-
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "ritmo-" + groove.id + "-" + bpm + "bpm.json";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-
-        statusEl.textContent = "● Ritmo salvo: " + groove.name + " (" + bpm + " BPM)";
-      }
-
       // ---- GRAVAR ÁUDIO DO RITMO AUTOMÁTICO ----
       function startMp3Recording() {
         if (!ensureAudio()) return;
         if (isRecording) return;
 
-        // Cria um nó de gravação dedicado, conectado ao compressor (saída final)
         recordDestination = audio.createMediaStreamDestination();
         compressor.connect(recordDestination);
 
@@ -868,8 +894,6 @@
           const blob = new Blob(recordedChunks, { type: chosenMime || "audio/webm" });
           const url = URL.createObjectURL(blob);
 
-          // Se o navegador gravou em webm/opus, ainda salvamos com extensão .mp3
-          // (o arquivo toca em qualquer player; para MP3 real, use um conversor)
           const ext = chosenMime.includes("mpeg") || chosenMime.includes("mp3") ? "mp3" : "webm";
           const a = document.createElement("a");
           a.href = url;
@@ -894,12 +918,10 @@
         document.getElementById("saveMp3Btn").disabled = true;
         document.getElementById("saveMp3Btn").textContent = "● Gravando...";
 
-        // Garante que o ritmo esteja tocando
         if (!playing) start();
 
-        // Grava 8 compassos (32 tempos) e para automaticamente
         const bpm = Number(document.getElementById("tempo").value);
-        const totalMs = (60000 / bpm) * 4 * 8; // 8 compassos de 4 tempos
+        const totalMs = (60000 / bpm) * 4 * 8;
         statusEl.textContent = "● Gravando " + activeGroove.name + " por ~" + Math.round(totalMs / 1000) + "s...";
 
         recordTimeout = setTimeout(() => {
@@ -911,7 +933,6 @@
 
       document.getElementById("playBtn").addEventListener("click", start);
       document.getElementById("stopBtn").addEventListener("click", stop);
-      document.getElementById("saveBtn").addEventListener("click", saveCurrentGroove);
       document.getElementById("saveMp3Btn").addEventListener("click", startMp3Recording);
 
       document.getElementById("tempo").addEventListener("input", event => {
