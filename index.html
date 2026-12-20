@@ -154,6 +154,12 @@
       border-color: rgba(119,243,189,.45);
     }
 
+    .btn.danger {
+      background: #4a2a2a;
+      border-color: rgba(255,107,107,.5);
+      color: #ffb3b3;
+    }
+
     .btn:disabled {
       opacity: .55;
       cursor: not-allowed;
@@ -282,6 +288,22 @@
       gap: 8px;
     }
 
+    .progress-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255,255,255,.08);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width .25s linear;
+    }
+
     @media (max-width: 760px) {
       .controls { grid-template-columns: 1fr 1fr; }
       .pads { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -344,7 +366,11 @@
       <div class="control">
         <label>Salvar música</label>
         <div class="save-box">
-          <button class="btn save mp3" id="saveMp3Btn">🎵 Salvar áudio (MP3)</button>
+          <button class="btn save mp3" id="saveMp3Btn">🎵 Salvar áudio (16 compassos)</button>
+          <button class="btn danger" id="cancelRecBtn" style="display:none">■ Cancelar gravação</button>
+          <div class="progress-bar" id="progressBar" style="display:none">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -501,6 +527,9 @@
       const statusEl = document.getElementById("status");
       const beatLabel = document.getElementById("beatLabel");
       const beatDots = [...document.querySelectorAll(".beat-dot")];
+      const progressBar = document.getElementById("progressBar");
+      const progressFill = document.getElementById("progressFill");
+      const cancelRecBtn = document.getElementById("cancelRecBtn");
 
       let audio = null;
       let master = null;
@@ -525,6 +554,11 @@
       let isRecording = false;
       let recordDestination = null;
       let recordTimeout = null;
+      let recordStartTime = 0;
+      let recordDurationMs = 0;
+      let progressInterval = null;
+
+      const RECORD_BARS = 16; // 16 compassos de 4 tempos
 
       function createImpulse(seconds = 2.4, decay = 2.4) {
         const length = Math.floor(audio.sampleRate * seconds);
@@ -849,6 +883,49 @@
       }
 
       // ---- GRAVAR ÁUDIO DO RITMO AUTOMÁTICO ----
+      function finishRecording() {
+        if (!isRecording) return;
+        clearTimeout(recordTimeout);
+        clearInterval(progressInterval);
+        progressInterval = null;
+
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          mediaRecorder.stop();
+        } else {
+          isRecording = false;
+          document.getElementById("saveMp3Btn").disabled = false;
+          document.getElementById("saveMp3Btn").textContent = "🎵 Salvar áudio (16 compassos)";
+          cancelRecBtn.style.display = "none";
+          progressBar.style.display = "none";
+          progressFill.style.width = "0%";
+        }
+      }
+
+      function cancelRecording() {
+        if (!isRecording) return;
+        clearTimeout(recordTimeout);
+        clearInterval(progressInterval);
+        progressInterval = null;
+
+        // Descarta os dados gravados
+        if (mediaRecorder) {
+          mediaRecorder.onstop = () => {
+            try { compressor.disconnect(recordDestination); } catch (e) {}
+            recordDestination = null;
+            mediaRecorder = null;
+            isRecording = false;
+            recordedChunks = [];
+            statusEl.textContent = "● Gravação cancelada";
+            document.getElementById("saveMp3Btn").disabled = false;
+            document.getElementById("saveMp3Btn").textContent = "🎵 Salvar áudio (16 compassos)";
+            cancelRecBtn.style.display = "none";
+            progressBar.style.display = "none";
+            progressFill.style.width = "0%";
+          };
+          if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
+        }
+      }
+
       function startMp3Recording() {
         if (!ensureAudio()) return;
         if (isRecording) return;
@@ -903,10 +980,13 @@
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
 
-          statusEl.textContent = "● Áudio salvo (" + ext.toUpperCase() + ")";
+          statusEl.textContent = "● Áudio salvo (" + ext.toUpperCase() + ") · " + RECORD_BARS + " compassos";
           isRecording = false;
           document.getElementById("saveMp3Btn").disabled = false;
-          document.getElementById("saveMp3Btn").textContent = "🎵 Salvar áudio (MP3)";
+          document.getElementById("saveMp3Btn").textContent = "🎵 Salvar áudio (16 compassos)";
+          cancelRecBtn.style.display = "none";
+          progressBar.style.display = "none";
+          progressFill.style.width = "0%";
 
           try { compressor.disconnect(recordDestination); } catch (e) {}
           recordDestination = null;
@@ -917,23 +997,35 @@
         isRecording = true;
         document.getElementById("saveMp3Btn").disabled = true;
         document.getElementById("saveMp3Btn").textContent = "● Gravando...";
+        cancelRecBtn.style.display = "block";
+        progressBar.style.display = "block";
+        progressFill.style.width = "0%";
 
         if (!playing) start();
 
         const bpm = Number(document.getElementById("tempo").value);
-        const totalMs = (60000 / bpm) * 4 * 8;
-        statusEl.textContent = "● Gravando " + activeGroove.name + " por ~" + Math.round(totalMs / 1000) + "s...";
+        recordDurationMs = (60000 / bpm) * 4 * RECORD_BARS;
+        recordStartTime = Date.now();
+
+        statusEl.textContent = "● Gravando " + activeGroove.name + " por ~" + Math.round(recordDurationMs / 1000) + "s (" + RECORD_BARS + " compassos)...";
+
+        progressInterval = setInterval(() => {
+          const elapsed = Date.now() - recordStartTime;
+          const pct = Math.min(100, (elapsed / recordDurationMs) * 100);
+          progressFill.style.width = pct + "%";
+          const remaining = Math.max(0, Math.ceil((recordDurationMs - elapsed) / 1000));
+          statusEl.textContent = "● Gravando " + activeGroove.name + " · " + remaining + "s restantes";
+        }, 250);
 
         recordTimeout = setTimeout(() => {
-          if (mediaRecorder && mediaRecorder.state !== "inactive") {
-            mediaRecorder.stop();
-          }
-        }, totalMs);
+          finishRecording();
+        }, recordDurationMs);
       }
 
       document.getElementById("playBtn").addEventListener("click", start);
       document.getElementById("stopBtn").addEventListener("click", stop);
       document.getElementById("saveMp3Btn").addEventListener("click", startMp3Recording);
+      cancelRecBtn.addEventListener("click", cancelRecording);
 
       document.getElementById("tempo").addEventListener("input", event => {
         document.getElementById("tempoValue").textContent = event.target.value;
